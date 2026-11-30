@@ -69,7 +69,8 @@ input[type=number],select{font:inherit;font-family:var(--f-mono);font-size:.9rem
 input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .hint{font-size:.8rem;color:var(--muted);margin:0}
 .seg{display:flex;border:1px solid var(--line);border-radius:4px;overflow:hidden}
-.seg button{flex:1;font:inherit;font-size:.85rem;padding:6px 4px;background:transparent;color:var(--ink);border:0;cursor:pointer}
+.seg button{flex:1;line-height:1.2;font:inherit;font-size:.85rem;padding:6px 4px;background:transparent;color:var(--ink);border:0;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
 .seg button[aria-pressed=true]{background:var(--accent);color:var(--surface)}
 button.btn{font:inherit;font-weight:600;font-size:.88rem;padding:7px 12px;border-radius:4px;border:1px solid var(--accent);background:transparent;color:var(--accent);cursor:pointer}
 button.btn:hover{background:var(--accent-soft)}
@@ -157,6 +158,7 @@ footer a{color:var(--accent)}
         <div class="seg" role="group" aria-label="Støttegrunnlag">
           <button type="button" id="b-all" aria-pressed="true">All fanget CO₂</button>
           <button type="button" id="b-fos" aria-pressed="false">Bare fossil del</button>
+          <button type="button" id="b-bio" aria-pressed="false">Bare biogent CO₂</button>
         </div>
       </div>
       <div class="field">
@@ -385,7 +387,7 @@ function initState(d){
 function syncInputs(){
   for(const k of ['price','capture','years','budget','enova','vedtak','build','upfront']){ $('p-'+k).value=S[k]; $('r-'+k).value=S[k]; }
   $('p-order').value=S.order; $('reshuffle').hidden=S.order!=='rand';
-  $('b-all').setAttribute('aria-pressed',S.basis==='all'); $('b-fos').setAttribute('aria-pressed',S.basis==='fossil');
+  $('b-all').setAttribute('aria-pressed',S.basis==='all'); $('b-fos').setAttribute('aria-pressed',S.basis==='fossil'); $('b-bio').setAttribute('aria-pressed',S.basis==='bio');
   $('windowtxt').textContent='rammeperiode '+data.win[0]+'–'+data.win[1];
 }
 
@@ -396,8 +398,8 @@ function compute(st){
     const fs=st.fossil/100, fossil=p.fo??p.fossil, waste=p.sector==='Avfall';
     const br=bioRep(p), bioEst=waste&&fs>0?fossil*(1-fs)/fs:0, bio=p.bo??br??bioEst;
     const bioSrc=p.bo!=null?'own':br!=null?'rep':waste?'est':'unk';
-    // Med «Bare fossil del» fanges og støttes bare den fossile delen.
-    const total=fossil+bio, fosCap=fossil*cap, captured=st.basis==='all'?total*cap:fosCap;
+    // Med «Bare fossil del» / «Bare biogent CO₂» fanges og støttes bare den delen.
+    const total=fossil+bio, fosCap=fossil*cap, captured=st.basis==='all'?total*cap:st.basis==='bio'?bio*cap:fosCap;
     const basisT=captured;
     const price=p.pr??st.price;
     const annual=basisT*price, need=annual*st.years;
@@ -543,6 +545,7 @@ $('copytbl').addEventListener('click',()=>{
 function selectTbl(){ const r=document.createRange(); r.selectNodeContents($('yeartbl')); const sel=getSelection(); sel.removeAllRanges(); sel.addRange(r); $('copystatus').textContent='Tabellen er merket. Trykk Ctrl+C for å kopiere.'; }
 $('b-all').addEventListener('click',()=>{S.basis='all';syncInputs();render();});
 $('b-fos').addEventListener('click',()=>{S.basis='fossil';syncInputs();render();});
+$('b-bio').addEventListener('click',()=>{S.basis='bio';syncInputs();render();});
 $('reset').addEventListener('click',()=>{initState(data);syncInputs();render();});
 $('tbl').addEventListener('change',e=>{
   const id=e.target.id;
